@@ -1,0 +1,129 @@
+-- Services
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- Remote
+local ErrorReported = ReplicatedStorage.RemoteEvents.ErrorReported
+
+-- PlayerGui Setup
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ErrorReporterGui"
+screenGui.Parent = playerGui
+
+-- Create main Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 300, 0, 200)
+frame.Position = UDim2.new(0.5, -150, 0.5, -100)
+frame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+
+-- Make frame draggable
+local dragging = false
+local dragInput, mousePos, framePos
+
+local function update(input)
+	local delta = input.Position - mousePos
+	frame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset + delta.X, framePos.Y.Scale, framePos.Y.Offset + delta.Y)
+end
+
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		mousePos = input.Position
+		framePos = frame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+frame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
+
+-- Rainbow Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.Text = "By IcyEspancaMae"
+title.Font = Enum.Font.SourceSansBold
+title.TextScaled = true
+title.Parent = frame
+
+-- Rainbow effect
+task.spawn(function()
+	local hue = 0
+	while task.wait(0.05) do
+		hue = (hue + 0.01) % 1
+		title.TextColor3 = Color3.fromHSV(hue, 1, 1)
+	end
+end)
+
+-- Label Auto Set Number
+local autoSetLabel = Instance.new("TextLabel")
+autoSetLabel.Size = UDim2.new(0, 280, 0, 20)
+autoSetLabel.Position = UDim2.new(0, 10, 0, 40)
+autoSetLabel.BackgroundTransparency = 1
+autoSetLabel.Text = "Auto Set Number (dispara automaticamente):"
+autoSetLabel.TextColor3 = Color3.new(1,1,1)
+autoSetLabel.TextScaled = true
+autoSetLabel.Font = Enum.Font.SourceSansBold
+autoSetLabel.Parent = frame
+
+-- TextBox Auto Set Number
+local autoSetBox = Instance.new("TextBox")
+autoSetBox.Size = UDim2.new(0, 280, 0, 40)
+autoSetBox.Position = UDim2.new(0, 10, 0, 60)
+autoSetBox.PlaceholderText = "Digite a quantidade aqui"
+autoSetBox.Text = "1"
+autoSetBox.ClearTextOnFocus = false
+autoSetBox.TextScaled = true
+autoSetBox.Font = Enum.Font.SourceSans
+autoSetBox.Parent = frame
+
+-- Função para disparar o erro múltiplas vezes
+local function fireError(times)
+	times = tonumber(times) or 1
+	for i = 1, times do
+		ErrorReported:FireServer()
+	end
+end
+
+-- Quando textBox altera, dispara automaticamente o erro na quantidade digitada
+autoSetBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local qtd = tonumber(autoSetBox.Text)
+	if qtd and qtd > 0 then
+		fireError(qtd)
+	end
+end)
+
+-- Botão principal
+local botao = Instance.new("TextButton")
+botao.Size = UDim2.new(0, 120, 0, 40)
+botao.Position = UDim2.new(0, 90, 0, 120)
+botao.Text = "Executar"
+botao.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
+botao.TextColor3 = Color3.new(1,1,1)
+botao.TextScaled = true
+botao.Parent = frame
+
+botao.MouseButton1Click:Connect(function()
+	fireError(autoSetBox.Text)
+end)
